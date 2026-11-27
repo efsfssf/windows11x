@@ -55,6 +55,34 @@ function validatePayload(array $payload): void {
         if ($key==='proofSteps' && !is_bool($row['complete']??null)) fail(422,'Неверная ступень');
         if ($key==='flow' && !is_bool($row['current']??null)) fail(422,'Неверный шаг');
     }
+    if (isset($c['overviewBlocks']['progress'])) {
+        $p=$c['overviewBlocks']['progress'];
+        if (!is_array($p)) fail(422,'Неверная карта прогресса');
+        foreach (['summary','desktop','limit','auditNote','criteriaNote','nextTitle','nextText'] as $key) textField($p,$key,20000);
+        foreach (['asOf','reviewedAt'] as $key) { textField($p,$key,10); if (!validDate($p[$key])) fail(422,'Неверная дата прогресса'); }
+        $links=static function(array $row,string $key): void {
+            foreach (collection($row,$key,100) as $id) if (!is_string($id) || !preg_match('/^[A-Za-z0-9_-]{1,200}$/D',$id)) fail(422,'Неверная ссылка карты прогресса');
+        };
+        $links($p,'nextSourceIds');
+        foreach (collection($p,'stages',20) as $row) {
+            if (!is_array($row)) fail(422,'Неверная стадия прогресса');
+            foreach (['title','text'] as $key) textField($row,$key,20000);
+            foreach (['reached','current'] as $key) if (!is_bool($row[$key]??null)) fail(422,'Неверная отметка стадии');
+        }
+        foreach (['milestones','acceptance'] as $list) foreach (collection($p,$list,100) as $row) {
+            if (!is_array($row)) fail(422,'Неверное доказательство прогресса');
+            textField($row,'title',20000);
+            if (!in_array($row['evidenceState']??'', ['confirmed','reported','partial','unverified'],true)) fail(422,'Неверный уровень доказательства');
+            $links($row,'sourceIds');
+            if ($list==='milestones') {
+                textField($row,'text',20000); textField($row,'date',10);
+                if (!validDate($row['date'])) fail(422,'Неверная дата вехи');
+            } else {
+                foreach (['detail','criterion'] as $key) textField($row,$key,20000);
+                $links($row,'taskIds');
+            }
+        }
+    }
     foreach (collection($c,'myths',100) as $row) { if (!is_array($row)) fail(422,'Неверное исправление'); foreach (['before','after','text'] as $key) textField($row,$key,20000); }
     foreach (['volumes'=>['letter','title','text'],'phases'=>['label','title','text','when']] as $list=>$fields) foreach (collection($c['architecture'],$list,100) as $row) {
         if (!is_array($row)) fail(422,'Неверная карточка архитектуры'); foreach ($fields as $key) textField($row,$key,20000);

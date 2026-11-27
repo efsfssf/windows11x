@@ -99,6 +99,15 @@ with tempfile.TemporaryDirectory(prefix='windows11x-api-') as tmp:
         broken['revision'] = 2
         broken['content']['days'][0]['date'] = '2026-02-31'
         check(guest.call('save', broken)[0] == 422, 'invalid date accepted')
+        for field, value in [('evidenceState', 'invented'), ('sourceIds', ['bad" onclick="alert(1)']), ('date', '2026-02-31')]:
+            invalid_progress = copy.deepcopy(payload)
+            invalid_progress['revision'] = 2
+            invalid_progress['content']['overviewBlocks']['progress']['milestones'][0][field] = value
+            check(guest.call('save', invalid_progress)[0] == 422, f'invalid progress {field} accepted')
+        invalid_progress = copy.deepcopy(payload)
+        invalid_progress['revision'] = 2
+        invalid_progress['content']['overviewBlocks']['progress']['stages'] = 'broken'
+        check(guest.call('save', invalid_progress)[0] == 422, 'invalid progress collection accepted')
         check(guest.call('save', '{broken')[0] == 400, 'non-object body accepted')
         check(guest.call('data')[1]['revision'] == 2, 'failed write changed revision')
         payload['revision']=2

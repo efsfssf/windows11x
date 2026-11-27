@@ -41,13 +41,14 @@ vm.runInContext(fs.readFileSync(path.join(root, 'content-defaults.js'), 'utf8'),
 vm.runInContext(fs.readFileSync(path.join(root, 'editor.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'comments.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'artifacts.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'progress.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'ai.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'backups.js'), 'utf8'), sandbox);
 function check(ok, message) { if (!ok) throw new Error(message); }
 const views = {
   overview: 'Настоящая Core OS', plan: 'Большой маршрут проекта',
-  architecture: 'Как устроена система', timeline: 'Хронология исследований',
+  separation: 'State Separation', architecture: 'Как устроена система', timeline: 'Хронология исследований',
   library: 'Исследования по датам', glossary: 'Словарь проекта', files:'Файлы проекта',
 };
 for (const [route, text] of Object.entries(views)) {
@@ -55,6 +56,17 @@ for (const [route, text] of Object.entries(views)) {
   vm.runInContext('render()', sandbox);
   check(element('view').innerHTML.includes(text), route + ' did not render');
 }
+check(vm.runInContext('renderSeparation()',sandbox).includes('9') || vm.runInContext('renderSeparation()',sandbox).includes('Appinfo Running'),'Evidence view missing current milestone');
+check(vm.runInContext('progressData().milestones.length===9&&progressData().acceptance.length===7',sandbox),'Progress map is incomplete');
+const progressBefore=vm.runInContext('taskProgressChart()',sandbox);
+vm.runInContext("state.done['g6-mainos']=true",sandbox);
+check(vm.runInContext('taskProgressChart()',sandbox)!==progressBefore,'Progress bars ignored live task state');
+vm.runInContext("delete state.done['g6-mainos']",sandbox);
+const milestoneTitle=vm.runInContext('content.overviewBlocks.progress.milestones[0].title',sandbox);
+vm.runInContext("content.overviewBlocks.progress.milestones[0].title='<script>unsafe</script>'",sandbox);
+check(vm.runInContext('renderSeparation()',sandbox).includes('&lt;script&gt;')&&!vm.runInContext('renderSeparation()',sandbox).includes('<script>'),'Evidence map allows raw HTML');
+sandbox.originalMilestoneTitle=milestoneTitle;
+vm.runInContext('content.overviewBlocks.progress.milestones[0].title=originalMilestoneTitle',sandbox);
 check(vm.runInContext("editorField('partial',['gates',0,'status'],'Статус')",sandbox).includes('value="partial"'),'Status selector loses stored enum');
 check(sandbox.WCOS_RESEARCH.length === 86, 'Research document count changed');
 check(sandbox.WCOS_RESEARCH.filter(x => x.group === 'JSON_Results_From_AI').length === 28, 'AI archive count changed');
@@ -180,6 +192,7 @@ Promise.all([sandbox.exportedBlob.text(), vm.runInContext('copyForAI()', sandbox
   check(vm.runInContext('artifactFilterRows().length===0',sandbox),'File status filter ignored');
   vm.runInContext("artifactStatus='';openArtifact('file-test');renderTaskArtifacts('g2-dual')",sandbox);
   check(element('artifactBody').innerHTML.includes('Офлайн-проверка пройдена')&&!element('artifactBody').innerHTML.includes('<script>'),'File details/evidence escaping');
+  check(element('artifactBody').innerHTML.indexOf('Скачать файл')<element('artifactBody').innerHTML.indexOf('Скопировать ссылку'),'Download is not the primary first action');
   check(element('taskArtifacts').innerHTML.includes('file-test'),'Task view omitted related file');
   vm.runInContext("content.artifacts=[{...artifactFixture,id:'archived',status:'archived',createdAt:'2026-11-20T12:00:00Z'},{...artifactFixture,id:'tested-old',status:'runtime_pass',createdAt:'2026-11-18T12:00:00Z'},{...artifactFixture,id:'middle',status:'failed',createdAt:'2026-11-19T12:00:00Z'},{...artifactFixture,id:'tested-new',status:'runtime_pass',createdAt:'2026-11-19T12:00:00Z'}];artifactQuery='';artifactStatus='';artifactTask='';",sandbox);
   check(vm.runInContext("artifactFilterRows().map(r=>r.id).join(',')",sandbox)==='tested-new,tested-old,middle,archived','Artifact status priority/newest ordering');
@@ -201,5 +214,5 @@ Promise.all([sandbox.exportedBlob.text(), vm.runInContext('copyForAI()', sandbox
   vm.runInContext("RESEARCH=[{id:'first',date:'2026-11-18'},{id:'second',date:'2026-11-18'}]",sandbox);
   check(vm.runInContext("sortedResearch(RESEARCH).map(r=>r.id).join(',')",sandbox)==='second,first','Legacy entries lost insertion order fallback');
   vm.runInContext("TERMS=[];ARCH.nt=[];DAYS=[];GATES=[];RESEARCH=[];renderArchitecture();renderTimeline();renderGlossary();renderPlan();renderLibrary();",sandbox);
-  console.log('PASS: 7 views, artifact filters/task links/safe downloads, 86 sources (28 AI archive), reader, safe Markdown, plan toggle, export/import and AI summary');
+  console.log('PASS: 8 views, live task chart and evidence map, download priority, artifact filters/task links/safe downloads, 86 sources (28 AI archive), reader, safe Markdown, plan toggle, export/import and AI summary');
 }).catch(error => {console.error(error); process.exitCode = 1;});
