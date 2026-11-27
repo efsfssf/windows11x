@@ -39,7 +39,9 @@ function validId(array $row, array &$ids, int $limit = 100): void {
 }
 function validDate(string $date): bool { $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date); return $d && $d->format('Y-m-d') === $date; }
 require_once __DIR__.'/artifact-storage.php';
+require_once __DIR__.'/content-schema.php';
 function validatePayload(array $payload): void {
+    validateContentLimits($payload);
     if (!isset($payload['content'], $payload['state']) || !is_array($payload['content']) || !is_array($payload['state'])) fail(422, 'Нужны содержимое и состояние плана');
     $c = $payload['content'];
     textField($c, 'snapshot', 80); textField($c, 'artifactHash', 200);

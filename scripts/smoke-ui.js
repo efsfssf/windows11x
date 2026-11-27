@@ -38,6 +38,8 @@ sandbox.window = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'research-data.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'content-defaults.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'content-schema.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'ui-copy.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'editor.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'comments.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'artifacts.js'), 'utf8'), sandbox);
@@ -57,6 +59,14 @@ for (const [route, text] of Object.entries(views)) {
   vm.runInContext('render()', sandbox);
   check(element('view').innerHTML.includes(text), route + ' did not render');
 }
+check(vm.runInContext("renderAppModel().includes('VAIL')&&directionRows().some(r=>r.gateId==='G8')",sandbox),'VAIL goal missing');
+check(vm.runInContext("GATES.find(g=>g.id==='G8').tasks.some(t=>t.id==='g7-win32')&&!GATES.find(g=>g.id==='G7').tasks.some(t=>t.id==='g7-win32')",sandbox),'Existing Win32 task duplicated or lost during move');
+const methodCopy=vm.runInContext("content.texts['dashboard.method']",sandbox);
+vm.runInContext("content.texts['dashboard.method']='Обновлённая подпись'",sandbox);
+check(vm.runInContext("renderProjectDashboard().includes('Обновлённая подпись')",sandbox),'UI copy is hard-coded');
+sandbox.methodCopy=methodCopy;vm.runInContext("content.texts['dashboard.method']=methodCopy",sandbox);
+check(vm.runInContext("contentFieldLimit(['overviewBlocks','dashboard','directions',0,'shortLabel']).maxChars===12",sandbox),'Editor limit lookup ignores array paths');
+check(vm.runInContext("editorField('Goal',['overviewBlocks','dashboard','appModel','status'],'Status')",sandbox).includes('data-max-chars="80"'),'Goal status is not editable as bounded text');
 check(!fs.readFileSync(path.join(root,'index.html'),'utf8').includes('data-nav="separation"'),'State Separation is still in sidebar');
 check(vm.runInContext('renderDirectionCards()',sandbox).includes('State Separation'),'Main overview lost State Separation');
 const readiness=vm.runInContext('projectReadiness()',sandbox);

@@ -73,7 +73,7 @@ function contextData(array $data): array {
     $research=array_map(function($r){unset($r['content']);return $r;},$content['research']);
     $content['artifacts']=artifactRows($data);
     unset($content['research'],$content['gates']);
-    return ['revision'=>$data['revision'],'updatedAt'=>$data['updatedAt']??null,'readAt'=>gmdate('c'),'instructions'=>aiInstructions(),'content'=>$content,'gates'=>array_map(function($g){unset($g['tasks']);return $g;},$data['content']['gates']),'tasks'=>allAtlasTasks($data),'research'=>$research,'changes'=>$data['changes']??[],'researchBodiesIncluded'=>false,'backupPolicy'=>['mandatory'=>true,'retentionDays'=>7,'scope'=>'Содержимое сайта и состояние плана; пароли и токены не включаются']];
+    return ['revision'=>$data['revision'],'updatedAt'=>$data['updatedAt']??null,'readAt'=>gmdate('c'),'instructions'=>aiInstructions(),'content'=>$content,'gates'=>array_map(function($g){unset($g['tasks']);return $g;},$data['content']['gates']),'tasks'=>allAtlasTasks($data),'research'=>$research,'changes'=>$data['changes']??[],'contentEditing'=>['schemaTool'=>'get_content_schema','writeTool'=>'edit_site','schema'=>contentSchema()],'researchBodiesIncluded'=>false,'backupPolicy'=>['mandatory'=>true,'retentionDays'=>7,'scope'=>'Содержимое сайта и состояние плана; пароли и токены не включаются']];
 }
 function markdownFields(mixed $value, string $prefix=''): array {
     $lines=[];

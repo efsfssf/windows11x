@@ -20,6 +20,8 @@ jobs:
       - name: Check UI and server access
         run: |
           node --check artifacts.js
+          node --check content-schema.js
+          node --check ui-copy.js
           node --check dashboard.js
           node --check progress.js
           node --check app.js

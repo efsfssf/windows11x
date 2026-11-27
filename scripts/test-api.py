@@ -76,8 +76,11 @@ with tempfile.TemporaryDirectory(prefix='windows11x-api-') as tmp:
         raw = subprocess.check_output(['node', '-e', "const fs=require('fs'),vm=require('vm');const c={window:{}};vm.createContext(c);for(const f of ['content-defaults.js','research-data.js'])vm.runInContext(fs.readFileSync(f,'utf8'),c);console.log(JSON.stringify({...c.window.WCOS_DEFAULTS,research:c.window.WCOS_RESEARCH}));"], cwd=ROOT)
         content = json.loads(raw)
         payload = {'revision': 0, 'content': content, 'state': {'version': 1, 'done': {'g2-dual': False}, 'notes': {'g2-dual': 'Проверено на другом устройстве'}, 'custom': []}}
+        original_title = content['overviewBlocks']['dashboard']['currentTitle']
+        content['overviewBlocks']['dashboard']['currentTitle'] = '🧪' * 100
         status, result = guest.call('save', payload)
         check(status == 200 and result['revision'] == 1, f'full initial content rejected: {result}')
+        content['overviewBlocks']['dashboard']['currentTitle'] = original_title
         viewer = Client(base)
         viewer.session()
         check(viewer.call('data')[1]['state']['notes']['g2-dual'].startswith('Проверено'), 'cross-browser persistence failed')
@@ -116,6 +119,15 @@ with tempfile.TemporaryDirectory(prefix='windows11x-api-') as tmp:
         invalid_dashboard['revision'] = 2
         invalid_dashboard['content']['overviewBlocks']['dashboard']['directions'] = 'broken'
         check(guest.call('save', invalid_dashboard)[0] == 422, 'malformed directions accepted')
+        for path, value in [('title', 'Я' * 101), ('currentTitle', '🧪' * 101)]:
+            too_long = copy.deepcopy(payload)
+            too_long['revision'] = 2
+            too_long['content']['overviewBlocks']['dashboard'][path] = value
+            check(guest.call('save', too_long)[0] == 422, 'UI Unicode length limit ignored')
+        too_long = copy.deepcopy(payload)
+        too_long['revision'] = 2
+        too_long['content']['overviewBlocks']['dashboard']['directions'][0]['shortLabel'] = 'x' * 13
+        check(guest.call('save', too_long)[0] == 422, 'Chart label limit ignored')
         check(guest.call('save', '{broken')[0] == 400, 'non-object body accepted')
         check(guest.call('data')[1]['revision'] == 2, 'failed write changed revision')
         payload['revision']=2

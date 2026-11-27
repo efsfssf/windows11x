@@ -118,6 +118,11 @@ with tempfile.TemporaryDirectory(prefix='windows11x-mcp-') as tmp:
         check(len(tools) >= 10 and any(t['name'] == 'set_task_status' and not t['annotations']['readOnlyHint'] for t in tools), 'Tool annotations missing')
         ok, context = viewer.tool('get_project_context')
         check(ok and context['revision'] == 0 and context['tasks'] and context['researchBodiesIncluded'] is False, 'Fresh compact context')
+        ok, schema = viewer.tool('get_content_schema')
+        check(ok and schema['schema']['units'] == 'Unicode code points' and schema['schema']['derivedFields'], 'Content editing schema missing')
+        check(any(r['path'].endswith('/shortLabel') and r['maxChars'] == 12 for r in schema['schema']['rules']), 'Chart label limit missing')
+        ok, section = viewer.tool('get_site_section', {'section': 'dashboard'})
+        check(ok and 'appModel' in json.loads(section['text']), 'Dashboard alias missing')
         ok, task = viewer.tool('get_task', {'taskId': 'g2-dual'})
         check(ok and task['task']['proof'], 'Task read')
         research = initial['content']['research'][0]
@@ -172,6 +177,9 @@ with tempfile.TemporaryDirectory(prefix='windows11x-mcp-') as tmp:
         check(access not in private_json and tokens['refresh_token'] not in private_json, 'Plaintext tokens persisted')
         ok, saved = viewer.tool('add_comment', comment, access)
         check(ok and saved['revision'] == 1, f'AI comment failed: {saved}')
+        invalid_copy = {'revision': 1, 'changesJson': json.dumps([{'op': 'replace', 'path': '/content/overviewBlocks/dashboard/currentTitle', 'value': 'Я' * 101}]), 'reason': 'Limit test'}
+        check(not viewer.tool('edit_site', invalid_copy, access)[0], 'MCP accepted oversized card title')
+        check(viewer.tool('get_project_context')[1]['revision'] == 1, 'Rejected UI edit changed revision')
         current = viewer.api('data')[1]
         check(current['state']['comments']['g2-dual'][0]['researchDate'] == provenance['researchDate'], 'Research date lost')
         check(viewer.tool('get_task', {'taskId': 'g2-dual'})[1]['task']['comments'][0]['text'].startswith('Проверка UTF-8'), 'Public reader cannot see AI write')
