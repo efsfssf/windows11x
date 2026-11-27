@@ -55,6 +55,19 @@ function validatePayload(array $payload): void {
         if ($key==='proofSteps' && !is_bool($row['complete']??null)) fail(422,'Неверная ступень');
         if ($key==='flow' && !is_bool($row['current']??null)) fail(422,'Неверный шаг');
     }
+    if (isset($c['overviewBlocks']['dashboard'])) {
+        $dashboard=$c['overviewBlocks']['dashboard'];
+        if (!is_array($dashboard)) fail(422,'Неверный обзор проекта');
+        foreach (['title','readinessNote','currentTitle','currentText','nextTitle','nextText'] as $key) textField($dashboard,$key,20000);
+        $directionIds=[];
+        foreach (collection($dashboard,'directions',100) as $row) {
+            if (!is_array($row)) fail(422,'Неверное направление');
+            foreach (['gateId','label','description','achieved','remaining'] as $key) textField($row,$key,20000);
+            $id=$row['gateId'];
+            if (!preg_match('/^[A-Za-z0-9_-]{1,100}$/D',$id) || isset($directionIds[$id])) fail(422,'Неверный или повторяющийся ID направления');
+            $directionIds[$id]=true;
+        }
+    }
     if (isset($c['overviewBlocks']['progress'])) {
         $p=$c['overviewBlocks']['progress'];
         if (!is_array($p)) fail(422,'Неверная карта прогресса');

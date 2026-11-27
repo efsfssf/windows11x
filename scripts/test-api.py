@@ -108,6 +108,14 @@ with tempfile.TemporaryDirectory(prefix='windows11x-api-') as tmp:
         invalid_progress['revision'] = 2
         invalid_progress['content']['overviewBlocks']['progress']['stages'] = 'broken'
         check(guest.call('save', invalid_progress)[0] == 422, 'invalid progress collection accepted')
+        invalid_dashboard = copy.deepcopy(payload)
+        invalid_dashboard['revision'] = 2
+        invalid_dashboard['content']['overviewBlocks']['dashboard']['directions'].append(invalid_dashboard['content']['overviewBlocks']['dashboard']['directions'][0])
+        check(guest.call('save', invalid_dashboard)[0] == 422, 'duplicate overview direction accepted')
+        invalid_dashboard = copy.deepcopy(payload)
+        invalid_dashboard['revision'] = 2
+        invalid_dashboard['content']['overviewBlocks']['dashboard']['directions'] = 'broken'
+        check(guest.call('save', invalid_dashboard)[0] == 422, 'malformed directions accepted')
         check(guest.call('save', '{broken')[0] == 400, 'non-object body accepted')
         check(guest.call('data')[1]['revision'] == 2, 'failed write changed revision')
         payload['revision']=2
