@@ -24,6 +24,7 @@ jobs:
           node --check ui-copy.js
           node --check dashboard.js
           node --check progress.js
+          node --check tracker.js
           node --check app.js
           node --check editor.js
           node --check comments.js
@@ -32,6 +33,8 @@ jobs:
           node scripts/smoke-ui.js
           for file in api/*.php ai-context.php .well-known/*/*.php .well-known/*/api/*.php; do php -l "$file" || exit 1; done
           php -l scripts/configure-admin.php
+          php -l scripts/configure-user.php
+          python3 scripts/test-tracker.py
           python3 scripts/test-api.py
           python3 scripts/test-mcp.py
 

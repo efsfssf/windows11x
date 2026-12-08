@@ -2,6 +2,7 @@
 import json
 import time
 import urllib.request
+import urllib.error
 
 ORIGIN = 'https://dandomi.tech'
 
@@ -36,7 +37,13 @@ for attempt in range(3):
         _, files_raw = fetch('/api/files.php?action=list')
         files = json.loads(files_raw)
         assert isinstance(files['files'], list) and files['storage']['fileLimitBytes'] == 104857600
-        print('PASS: published artifact catalogue, context revision ' + headers['X-Atlas-Revision'] + ', OAuth discovery, MCP initialize and tools/list')
+        for path in ['/api/tracker.php?action=list', '/api/tracker.php?action=issue&id=unknown', '/api/tracker.php?action=attachment&id=unknown', '/api/users.php']:
+            try:
+                fetch(path)
+                raise AssertionError('Private endpoint accessible to guest: ' + path)
+            except urllib.error.HTTPError as error:
+                assert error.code == 401, (path, error.code)
+        print('PASS: private tracker guest access denied, published artifact catalogue, context revision ' + headers['X-Atlas-Revision'] + ', OAuth discovery, MCP initialize and tools/list')
         break
     except Exception:
         if attempt == 2:

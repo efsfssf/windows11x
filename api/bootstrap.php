@@ -158,6 +158,7 @@ function validatePayload(array $payload): void {
     }
 }
 
+require_once __DIR__.'/users-lib.php';
 function atlasSession(): bool {
     global $privateDir, $configured, $username, $passwordHash;
     if (session_status()===PHP_SESSION_ACTIVE) session_write_close();
@@ -166,9 +167,9 @@ function atlasSession(): bool {
     session_save_path($privateDir);
     session_start(['use_strict_mode'=>1, 'use_only_cookies'=>1, 'cookie_httponly'=>1, 'cookie_secure'=>$https, 'cookie_samesite'=>'Strict', 'cookie_path'=>'/', 'gc_maxlifetime'=>28800]);
     if (!isset($_SESSION['csrf'])) $_SESSION['csrf']=bin2hex(random_bytes(32));
-    if (isset($_SESSION['expires']) && $_SESSION['expires']<time()) unset($_SESSION['editor']);
-    $editor = $configured && !empty($_SESSION['editor']) && hash_equals((string)($_SESSION['credential']??''), hash('sha256',$username.$passwordHash));
-    return $editor;
+    $user=currentAtlasUser();
+    if(!$user) unset($_SESSION['editor'],$_SESSION['userId'],$_SESSION['expires'],$_SESSION['credential']);
+    return ($user['role']??'')==='owner';
 }
 
 set_exception_handler(function(Throwable $e): void {

@@ -14,7 +14,7 @@ try {
         require __DIR__.'/research-files.php';
         reply(200,scanResearchFolder($_GET['folder']));
     }
-    if ($method==='GET' && $action==='session') reply(200,['editor'=>$editor,'configured'=>$configured,'csrf'=>$_SESSION['csrf']]);
+    if ($method==='GET' && $action==='session') reply(200,[...userSessionPayload($editor),'configured'=>$configured]);
     if ($method==='GET' && in_array($action,['backups','backup','backup-info'],true)) {
         if(!$editor) fail(401,'Нужен вход владельца');
         if($action==='backups') reply(200,listAtlasBackups(max(0,(int)($_GET['offset']??0)),50));
@@ -34,7 +34,7 @@ try {
     try { $input=json_decode($raw,true,128,JSON_THROW_ON_ERROR); } catch (JsonException $e) { fail(400,'Неверный JSON'); }
     if (!is_array($input)) fail(400,'Неверные данные');
     if ($action==='login') {
-        if (!$configured) fail(503,'Владелец ещё не настроил пароль на сервере');
+        if (!$configured && !memberStore()['users']) fail(503,'Владелец ещё не настроил пароль на сервере');
         // Shared, locked counters cannot be bypassed by changing session cookies.
         $lock=fopen($privateDir.'/login.lock','c'); if (!$lock || !flock($lock,LOCK_EX)) throw new RuntimeException('Lock failed');
         $attempts=readJson($privateDir.'/attempts.json',[]); $now=time();
@@ -42,13 +42,14 @@ try {
         $key=hash('sha256',(string)($_SERVER['REMOTE_ADDR']??''));
         $entry=$attempts[$key]??['since'=>$now,'count'=>0];
         if ($entry['count']>=10) fail(429,'Слишком много попыток. Повторите через 15 минут');
-        $ok=is_string($input['username']??null) && is_string($input['password']??null) && strlen($input['password'])<=1024 && hash_equals($username,$input['username']) && password_verify($input['password'],$passwordHash);
+        $user=is_string($input['username']??null) && is_string($input['password']??null) && strlen($input['password'])<=1024 ? authenticateAtlasUser($input['username'],$input['password']) : null;
+        $ok=$user!==null;
         if (!$ok) { $entry['count']++; $attempts[$key]=$entry; atomicWrite($privateDir.'/attempts.json',$attempts); fail(401,'Неверный логин или пароль'); }
         unset($attempts[$key]); atomicWrite($privateDir.'/attempts.json',$attempts); flock($lock,LOCK_UN); fclose($lock);
-        session_regenerate_id(true); $_SESSION['editor']=true; $_SESSION['expires']=$now+28800; $_SESSION['credential']=hash('sha256',$username.$passwordHash); $_SESSION['csrf']=bin2hex(random_bytes(32));
-        reply(200,['editor'=>true,'csrf'=>$_SESSION['csrf']]);
+        session_regenerate_id(true); $_SESSION['editor']=$user['role']==='owner'; $_SESSION['userId']=$user['id']; $_SESSION['expires']=$now+28800; $_SESSION['credential']=$user['credential']; $_SESSION['csrf']=bin2hex(random_bytes(32));
+        reply(200,userSessionPayload($_SESSION['editor']));
     }
-    if ($action==='logout') { $_SESSION=[]; session_regenerate_id(true); $_SESSION['csrf']=bin2hex(random_bytes(32)); reply(200,['editor'=>false,'csrf'=>$_SESSION['csrf']]); }
+    if ($action==='logout') { $_SESSION=[]; session_regenerate_id(true); $_SESSION['csrf']=bin2hex(random_bytes(32)); reply(200,userSessionPayload(false)); }
     if($action==='restore-backup') {
         if(!is_string($input['backupId']??null)) fail(422,'Нужен ID копии');
         $result=restoreAtlasBackup($input['revision']??null,$input['backupId'],['actor'=>'owner','reason'=>'Восстановление из панели резервных копий']);

@@ -8,7 +8,7 @@ function element(id) {
   if (!elements.has(id)) elements.set(id, {
     id, innerHTML: '', textContent: '', value: '', hidden: false,
     style: {}, classList: {add() {}, remove() {}, toggle() {}},
-    addEventListener() {}, focus() {}, click() {}, dataset: {}, attributes: {},
+    addEventListener() {}, remove() {}, focus() {}, click() {}, dataset: {}, attributes: {},
     setAttribute(key,value) {this.attributes[key]=value;}, getAttribute(key) {return this.attributes[key]??null;},
   });
   return elements.get(id);
@@ -45,6 +45,7 @@ vm.runInContext(fs.readFileSync(path.join(root, 'comments.js'), 'utf8'), sandbox
 vm.runInContext(fs.readFileSync(path.join(root, 'artifacts.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'progress.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'dashboard.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'tracker.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'ai.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'backups.js'), 'utf8'), sandbox);
@@ -52,13 +53,23 @@ function check(ok, message) { if (!ok) throw new Error(message); }
 const views = {
   overview: 'Настоящая Core OS', plan: 'Большой маршрут проекта',
   separation: 'State Separation', architecture: 'Как устроена система', timeline: 'Хронология исследований',
-  library: 'Исследования по датам', glossary: 'Словарь проекта', files:'Файлы проекта',
+  library: 'Исследования по датам', glossary: 'Словарь проекта', files:'Файлы проекта', bugs:'Баг-трекер',
 };
 for (const [route, text] of Object.entries(views)) {
   sandbox.location.hash = '#' + route;
   vm.runInContext('render()', sandbox);
   check(element('view').innerHTML.includes(text), route + ' did not render');
 }
+check(vm.runInContext('renderBugs().includes("Задачи, обсуждения и снимки экрана доступны после входа")',sandbox),'Guest tracker not locked');
+vm.runInContext("auth={authenticated:true,editor:false,user:{id:'qa-member',displayName:'QA'}};updateChrome()",sandbox);
+check(!element('bugsNav').hidden&&element('editButton').hidden&&element('aiButton').hidden,'Member chrome exposed owner tools');
+check(vm.runInContext("renderBugs().includes('Создать задачу')&&!renderBugs().includes('data-bug-users')&&!renderBugs().includes('data-bug-backups')",sandbox),'Member tracker exposed owner actions');
+vm.runInContext("bugData={issues:[{id:'bug-qa',key:'W11X-1',title:'<script>private</script>',project:'launcher',type:'bug',status:'new',priority:'high',labels:['<unsafe>'],affectedVersionIds:['release-qa'],fixVersionId:null,assigneeId:'qa-member',commentCount:2,attachmentCount:1}],meta:{users:[{id:'qa-member',displayName:'<QA>'}],releases:[]}};bugProject='launcher';bugVersion='release-qa'",sandbox);
+check(vm.runInContext("bugFiltered().length===1&&bugCard(bugData.issues[0]).includes('&lt;script&gt;')&&!bugCard(bugData.issues[0]).includes('<script>')",sandbox),'Tracker filter/HTML escaping failed');
+vm.runInContext("bugProject='system'",sandbox);check(vm.runInContext('bugFiltered().length===0',sandbox),'Tracker project filter ignored');
+vm.runInContext("resetTracker();bugProject='';bugVersion='';auth={authenticated:false,editor:false,csrf:'',configured:false}",sandbox);
+check(vm.runInContext('bugData===null&&bugIssue===null&&bugFiles.length===0',sandbox),'Private tracker not cleared on logout');
+
 check(vm.runInContext("renderAppModel().includes('VAIL')&&directionRows().some(r=>r.gateId==='G8')",sandbox),'VAIL goal missing');
 check(vm.runInContext("GATES.find(g=>g.id==='G8').tasks.some(t=>t.id==='g7-win32')&&!GATES.find(g=>g.id==='G7').tasks.some(t=>t.id==='g7-win32')",sandbox),'Existing Win32 task duplicated or lost during move');
 const methodCopy=vm.runInContext("content.texts['dashboard.method']",sandbox);
@@ -244,5 +255,5 @@ Promise.all([sandbox.exportedBlob.text(), vm.runInContext('copyForAI()', sandbox
   vm.runInContext("RESEARCH=[{id:'first',date:'2026-11-18'},{id:'second',date:'2026-11-18'}]",sandbox);
   check(vm.runInContext("sortedResearch(RESEARCH).map(r=>r.id).join(',')",sandbox)==='second,first','Legacy entries lost insertion order fallback');
   vm.runInContext("TERMS=[];ARCH.nt=[];DAYS=[];GATES=[];RESEARCH=[];renderProjectDashboard();renderRadarChart();renderActivityChart();renderDirectionCards();renderArchitecture();renderTimeline();renderGlossary();renderPlan();renderLibrary();",sandbox);
-  console.log('PASS: 8 views, readiness/donut/radar/daily activity/all directions, live task chart and evidence map, download priority, artifact filters/task links/safe downloads, 86 sources (28 AI archive), reader, safe Markdown, plan toggle, export/import and AI summary');
+  console.log('PASS: 9 views, private tracker roles/escaping/filters/logout, readiness/donut/radar/daily activity/all directions, live task chart and evidence map, download priority, artifact filters/task links/safe downloads, 86 sources (28 AI archive), reader, safe Markdown, plan toggle, export/import and AI summary');
 }).catch(error => {console.error(error); process.exitCode = 1;});

@@ -1,5 +1,5 @@
 /* Owner session, serialized server writes and a data-driven content editor. */
-let auth = {editor:false, csrf:'', configured:false};
+let auth = {authenticated:false,user:null,editor:false, csrf:'', configured:false};
 let serverRevision = 0, serverReady = false, pendingSave = false, saving = false;
 let saveTimer = null, saveBlocked = false, editorDraft = null, editorSection = 'site';
 let editorSelection = 0, editorBaseline = '';
@@ -43,8 +43,8 @@ function updateChrome(){
  document.getElementById('footerTitle').textContent=site.footer;document.getElementById('footerNote').textContent=site.footerNote;
  document.querySelector('.nav-number').textContent=String(content.gates.length).padStart(2,'0');
  const nav=site.nav||{};document.querySelectorAll('[data-nav-label]').forEach(el=>{if(nav[el.dataset.navLabel])el.textContent=nav[el.dataset.navLabel];});
- document.getElementById('loginButton').hidden=auth.editor;document.getElementById('logoutButton').hidden=!auth.editor;document.getElementById('editButton').hidden=!auth.editor;
- document.getElementById('accessNotice').textContent=auth.editor?'Вы вошли как владелец. Изменения доступны всем после сохранения.':serverReady?'Режим просмотра. Изменять данные может только владелец.':'Режим просмотра. Подключение к серверу…';
+ const loggedIn=!!(auth.authenticated||auth.editor);document.getElementById('loginButton').hidden=loggedIn;document.getElementById('logoutButton').hidden=!loggedIn;const bugsNav=document.getElementById('bugsNav');if(bugsNav)bugsNav.hidden=!loggedIn;document.getElementById('editButton').hidden=!auth.editor;
+ document.getElementById('accessNotice').textContent=auth.editor?'Вы вошли как владелец. Изменения доступны всем после сохранения.':auth.authenticated?'Вы вошли как '+auth.user.displayName+'. Баг-трекер доступен в меню.':serverReady?'Режим просмотра. Изменять данные может только владелец.':'Режим просмотра. Подключение к серверу…';
  document.getElementById('backupsButton').hidden=!auth.editor;
  document.getElementById('aiButton').hidden=!auth.editor;
  if(!auth.editor&&!document.getElementById('aiOverlay').hidden)hideModal('aiOverlay');
@@ -187,7 +187,7 @@ document.addEventListener('click',async event=>{
  if(target.closest('#migrateLocal')){if(canEdit()&&confirm('Заменить общий план отметками и заметками из старого хранилища этого браузера?')){try{await replacePlan(loadState());render();toast('Старый план перенесён на сервер');}catch(error){toast(error.message);}}}
  if(target.closest('#logoutButton')){
   if((pendingSave||saving)&&!await flushSaves()){toast('Сначала сохраните изменения или скачайте резервную копию');return;}
-  try{const result=await api('logout',{});auth={...auth,...result};closeTask();editorDraft=null;hideModal('editorOverlay');render();}catch(error){toast(error.message);}
+  try{const result=await api('logout',{});auth={...auth,...result};resetTracker();closeTask();editorDraft=null;hideModal('editorOverlay');render();}catch(error){toast(error.message);}
  }
  for(const operation of ['add','remove','up','down']){
   const button=target.closest('[data-array-'+operation+']');if(!button||!editorDraft||!canEdit())continue;
@@ -206,7 +206,7 @@ document.addEventListener('click',async event=>{
 });
 document.getElementById('loginForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=document.getElementById('loginSubmit');button.disabled=true;document.getElementById('loginError').textContent='';
- try{if(!auth.csrf)auth={...auth,...await api('session')};const result=await api('login',{username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value});auth={...auth,...result};if(!serverReady)await initializeAtlas();document.getElementById('loginPassword').value='';hideModal('loginOverlay');render();toast('Вы вошли. Редактирование доступно.');}
+ try{if(!auth.csrf)auth={...auth,...await api('session')};const result=await api('login',{username:document.getElementById('loginUsername').value,password:document.getElementById('loginPassword').value});auth={...auth,...result};if(!serverReady)await initializeAtlas();document.getElementById('loginPassword').value='';hideModal('loginOverlay');render();toast(auth.editor?'Вы вошли как владелец.':'Вы вошли. Баг-трекер доступен.');}
  catch(error){document.getElementById('loginError').textContent=error.message;}finally{button.disabled=false;}
 });
 document.getElementById('editorSave').addEventListener('click',async()=>{
