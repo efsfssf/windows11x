@@ -87,3 +87,5 @@ document.addEventListener('click',async e=>{
  if(t.hasAttribute('data-bug-restore-backup')&&confirm('Восстановить весь баг-трекер из этой копии? Текущее состояние сохранится отдельно.')){await bugApi('restore-backup',{id:t.dataset.bugRestoreBackup,revision:Number(t.dataset.revision)});await loadBugs(false);await bugBackups();}
  }catch(error){bugError(error);}
 });
+
+window.addEventListener('beforeunload',event=>{const comment=document.querySelector('#bugCommentForm textarea');if(bugBusy||bugDraft||comment?.value.trim()){event.preventDefault();event.returnValue='';}});

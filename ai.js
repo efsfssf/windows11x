@@ -38,6 +38,7 @@ function openLinkedTask(){
 }
 async function refreshAtlasIfChanged(){
  if(artifactBusy||artifactFormOpen)return;
+ if(typeof bugBusy!=='undefined'&&(bugBusy||bugDraft||document.getElementById('bugOverlay')?.isConnected))return;
  if(!serverReady||refreshingAtlas||document.hidden||(typeof backupsBusy!=='undefined'&&backupsBusy))return;
  refreshingAtlas=true;
  try{

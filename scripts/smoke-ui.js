@@ -189,6 +189,10 @@ Promise.all([sandbox.exportedBlob.text(), vm.runInContext('copyForAI()', sandbox
   const liveContent=structuredClone(sandbox.WCOS_DEFAULTS);liveContent.research=sandbox.WCOS_RESEARCH;liveContent.site.name='Обновлено ИИ';
   sandbox.liveResponse={revision:5,content:liveContent,state:{version:1,done:{},notes:{},comments:{},custom:[]}};
   vm.runInContext("api=async(action)=>action==='version'?{revision:5}:liveResponse",sandbox);
+  vm.runInContext("bugDraft={description:'Unsaved private bug'}",sandbox);
+  await vm.runInContext('refreshAtlasIfChanged()',sandbox);
+  check(vm.runInContext("serverRevision===4&&bugDraft.description==='Unsaved private bug'",sandbox),'Background atlas refresh discarded a tracker draft');
+  vm.runInContext('bugDraft=null',sandbox);
   await vm.runInContext('refreshAtlasIfChanged()',sandbox);
   check(vm.runInContext("serverRevision===5&&content.site.name==='Обновлено ИИ'",sandbox),'AI update did not refresh the open page');
   vm.runInContext("pendingSave=true;api=async()=>({revision:6})",sandbox);
