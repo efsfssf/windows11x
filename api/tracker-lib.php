@@ -8,7 +8,7 @@ function trackerDir(): string {
     global $privateDir;$dir=$privateDir.'/tracker';
     foreach([$dir,$dir.'/files',$dir.'/backups'] as $path) {
         if(is_link($path))throw new RuntimeException('Invalid tracker directory');
-        if(!is_dir($path)&&!mkdir($path,0700,true)&&!is_dir($path))throw new RuntimeException('Tracker unavailable');
+        if(!is_dir($path)&&(file_exists($path)||(!@mkdir($path,0700,true)&&!is_dir($path))))throw new RuntimeException('Tracker unavailable');
     }
     return $dir;
 }

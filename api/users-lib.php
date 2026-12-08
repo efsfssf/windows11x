@@ -86,7 +86,7 @@ function saveMember(array $input,?string $id=null): array {
         }
         if($id===null || (isset($input['password']) && $input['password']!=='')) {
             $password=$input['password']??null;
-            if(!is_string($password) || str_contains($password,"\0") || strlen($password)>1024 || strlen((string)preg_replace('/[\x80-\xBF]/','',$password))<8) fail(422,'Пароль участника: от 8 символов');
+            if(!is_string($password) || str_contains($password,"\0") || strlen($password)>72 || strlen((string)preg_replace('/[\x80-\xBF]/','',$password))<8) fail(422,'Пароль участника: от 8 символов, до 72 байт');
             $user['passwordHash']=password_hash($password,PASSWORD_DEFAULT);
         }
         $user['updatedAt']=gmdate('c');

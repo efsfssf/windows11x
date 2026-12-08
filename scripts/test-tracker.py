@@ -48,6 +48,7 @@ with tempfile.TemporaryDirectory(prefix='w11x-bugs-') as tmp:
             check(guest.call(path)[0]==401,'private endpoint leaked: '+path)
         owner=Client(base);check(owner.login('admin',password)['editor'],'owner auth regression')
         check(owner.call('users.php?action=create',{'username':'andrew','password':'short'})[0]==422,'short member password accepted')
+        check(owner.call('users.php?action=create',{'username':'long-password','password':'x'*73})[0]==422,'bcrypt password truncation accepted')
         member_password=secrets.token_urlsafe(16)
         status,data=owner.call('users.php?action=create',{'username':'andrew','displayName':'Andrew','password':member_password});check(status==200,str(data));member_id=data['user']['id']
         check('password' not in json.dumps(data).lower(),'credential leaked in response')
