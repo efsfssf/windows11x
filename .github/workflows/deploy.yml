@@ -19,6 +19,7 @@ jobs:
 
       - name: Check UI and server access
         run: |
+          node --check markdown.js
           node --check artifacts.js
           node --check content-schema.js
           node --check ui-copy.js
@@ -31,6 +32,7 @@ jobs:
           node --check ai.js
           node --check backups.js
           node scripts/smoke-ui.js
+          node scripts/test-tracker-ui.js
           for file in api/*.php ai-context.php .well-known/*/*.php .well-known/*/api/*.php; do php -l "$file" || exit 1; done
           php -l scripts/configure-admin.php
           php -l scripts/configure-user.php

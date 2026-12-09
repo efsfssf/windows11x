@@ -15,7 +15,7 @@ function element(id) {
 }
 const sandbox = {
   document: {
-    body: {style: {},classList:{toggle() {}}},
+    body: {style: {},classList:{toggle() {},add() {},remove() {}}},
     getElementById: element,
     querySelectorAll() { return []; },
     querySelector() { return element('dummy'); },
@@ -42,6 +42,7 @@ vm.runInContext(fs.readFileSync(path.join(root, 'content-schema.js'), 'utf8'), s
 vm.runInContext(fs.readFileSync(path.join(root, 'ui-copy.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'editor.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'comments.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'markdown.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'artifacts.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'progress.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'dashboard.js'), 'utf8'), sandbox);
@@ -70,6 +71,10 @@ vm.runInContext("bugProject='system'",sandbox);check(vm.runInContext('bugFiltere
 vm.runInContext("resetTracker();bugProject='';bugVersion='';auth={authenticated:false,editor:false,csrf:'',configured:false}",sandbox);
 check(vm.runInContext('bugData===null&&bugIssue===null&&bugFiles.length===0',sandbox),'Private tracker not cleared on logout');
 
+
+check(vm.runInContext("descriptionMarkdown('## Heading\\n\\n**bold** and `code`\\n- [ ] pending\\n- [x] done').includes('md-check-item')&&descriptionMarkdown('**bold**').includes('<strong>bold</strong>')",sandbox),'Description Markdown/checklist missing');
+check(vm.runInContext("!descriptionMarkdown('[click](javascript:alert(1)) <script>bad</script> ![remote](https://example.com/img.png)').includes('href=\"javascript:')&&!descriptionMarkdown('<script>bad</script>').includes('<script>')&&!descriptionMarkdown('![remote](https://example.com/img.png)').includes('<img')",sandbox),'Description Markdown permits active HTML/remote images');
+check(vm.runInContext("markdownEditor('description','Description','<unsafe>').includes('&lt;unsafe&gt;')&&markdownEditor('description','Description','').includes('data-md-mode=\"preview\"')",sandbox),'Markdown editor escaping/preview missing');
 check(vm.runInContext("renderAppModel().includes('VAIL')&&directionRows().some(r=>r.gateId==='G8')",sandbox),'VAIL goal missing');
 check(vm.runInContext("GATES.find(g=>g.id==='G8').tasks.some(t=>t.id==='g7-win32')&&!GATES.find(g=>g.id==='G7').tasks.some(t=>t.id==='g7-win32')",sandbox),'Existing Win32 task duplicated or lost during move');
 const methodCopy=vm.runInContext("content.texts['dashboard.method']",sandbox);

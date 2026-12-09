@@ -51,7 +51,7 @@ $result=trackerMutate(function(array &$db)use($action,$input,$user,$binary,$raw,
     if($action==='create') {
         $clientId=memberText($input,'clientId',80);foreach($db['issues'] as $issue)if($issue['clientId']===$clientId&&$issue['reporterId']===$user['id'])return ['issue'=>bugVisible($issue)];
         if(count($db['issues'])>=2000)fail(422,'Лимит: 2000 задач');
-        $issue=['id'=>'bug-'.bin2hex(random_bytes(12)),'key'=>'W11X-'.$db['nextNumber']++,'clientId'=>$clientId,'project'=>'launcher','title'=>'','description'=>'','steps'=>'','expected'=>'','actual'=>'','environment'=>'','status'=>'new','priority'=>'normal','type'=>'bug','labels'=>[],'affectedVersionIds'=>[],'fixVersionId'=>null,'assigneeId'=>null,'reporterId'=>$user['id'],'reporter'=>$user['displayName'],'createdAt'=>gmdate('c'),'updatedAt'=>gmdate('c'),'version'=>0,'comments'=>[],'attachments'=>[],'history'=>[]];
+        $issue=['id'=>'bug-'.bin2hex(random_bytes(12)),'key'=>'W11X-'.$db['nextNumber']++,'clientId'=>$clientId,'project'=>'launcher','title'=>'','description'=>'','steps'=>'','expected'=>'','actual'=>'','environment'=>'','status'=>'new','priority'=>'normal','type'=>'bug','labels'=>[],'artifactIds'=>[],'affectedVersionIds'=>[],'fixVersionId'=>null,'assigneeId'=>null,'reporterId'=>$user['id'],'reporter'=>$user['displayName'],'createdAt'=>gmdate('c'),'updatedAt'=>gmdate('c'),'version'=>0,'comments'=>[],'attachments'=>[],'history'=>[]];
         $issue=[...$issue,...bugFields($input,$issue,$db)];if(!$issue['title'])fail(422,'Укажите название');bugTouch($issue,$user,'Создана задача');$db['issues'][]=$issue;return ['issue'=>bugVisible($issue)];
     }
     if($action==='release-create'||$action==='release-update') {
@@ -80,7 +80,7 @@ $result=trackerMutate(function(array &$db)use($action,$input,$user,$binary,$raw,
     if(!empty($issue['deletedAt']))fail(404,'Задача удалена');
     if($action==='update') {
         bugExpectedVersion($issue,$input);$fields=bugFields($input,$issue,$db);$changed=[];
-        foreach($fields as $key=>$value)if($issue[$key]!==$value){$labels=['title'=>'название','description'=>'описание','steps'=>'шаги','expected'=>'ожидание','actual'=>'результат','environment'=>'окружение','project'=>'проект','priority'=>'приоритет','type'=>'тип','labels'=>'метки','assigneeId'=>'исполнитель','affectedVersionIds'=>'версии с ошибкой','fixVersionId'=>'версия исправления'];$changed[]=$key==='status'?'статус → '.BUG_STATUSES[$value]:($labels[$key]??$key);$issue[$key]=$value;}
+        foreach($fields as $key=>$value)if(($issue[$key]??null)!==$value){$labels=['artifactIds'=>'связанные файлы','title'=>'название','description'=>'описание','steps'=>'шаги','expected'=>'ожидание','actual'=>'результат','environment'=>'окружение','project'=>'проект','priority'=>'приоритет','type'=>'тип','labels'=>'метки','assigneeId'=>'исполнитель','affectedVersionIds'=>'версии с ошибкой','fixVersionId'=>'версия исправления'];$changed[]=$key==='status'?'статус → '.BUG_STATUSES[$value]:($labels[$key]??$key);$issue[$key]=$value;}
         if($changed)bugTouch($issue,$user,'Изменено: '.implode(', ',$changed));return ['issue'=>bugVisible($issue)];
     }
     if($action==='delete') {

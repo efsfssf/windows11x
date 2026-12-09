@@ -61,11 +61,19 @@ with tempfile.TemporaryDirectory(prefix='w11x-bugs-') as tmp:
             check(member.call(path,body)[0] in [401,403],'member got owner action: '+path)
         check(member.bug('create',{'title':'bad-csrf','clientId':'x'})[0]==200,'member cannot create')
         check(member.call('tracker.php?action=create',{'title':'bad','clientId':'x2'},token='bad')[0]==403,'tracker CSRF bypass')
+        (private/'atlas.json').write_text(json.dumps({'revision':0,'content':{'research':[],'artifacts':[{'id':'artifact-qa','title':'QA build','filename':'qa.dll'}]},'state':{}}))
         release=member.bug('release-create',{'project':'launcher','name':'v1.8 QA'})[1]['release']
         system_release=owner.bug('release-create',{'project':'system','name':'26100 QA'})[1]['release']
         payload={'clientId':'create-once','title':'QA PRIVATE <script>','description':'PRIVATE_BODY','steps':'1. Start\n2. Reproduce','expected':'Works','actual':'Crash','environment':'SS1 / Hyper-V','project':'launcher','priority':'high','labels':['launch','ss'],'affectedVersionIds':[release['id']],'assigneeId':member_id}
         status,data=member.bug('create',payload);check(status==200,str(data));issue=data['issue'];id=issue['id']
         check(member.bug('create',payload)[1]['issue']['id']==id,'retry duplicated issue')
+        check(member.bug('update',{'id':id,'version':issue['version'],'artifactIds':['missing']})[0]==422,'unknown file link accepted')
+        check(member.bug('update',{'id':id,'version':issue['version'],'artifactIds':['artifact-qa']*21})[0]==422,'file link limit ignored')
+        status,data=member.bug('update',{'id':id,'version':issue['version'],'artifactIds':['artifact-qa'],'description':'## Markdown QA\n\n**bold** and `code`\n- [ ] check'});check(status==200,str(data));issue=data['issue']
+        check(issue['artifactIds']==['artifact-qa'] and issue['description'].startswith('## Markdown QA'),'linked file/Markdown not persisted')
+        (private/'atlas.json').write_text(json.dumps({'revision':1,'content':{'research':[],'artifacts':[]},'state':{}}))
+        check(member.bug('update',{'id':id,'version':issue['version'],'artifactIds':['artifact-qa']})[0]==200,'existing link to deleted file could not be retained')
+
         check(member.bug('update',{'id':id,'version':issue['version'],'affectedVersionIds':[system_release['id']]})[0]==422,'cross project version')
         check(member.bug('update',{'id':id,'version':issue['version'],'title':'x'*161})[0]==422,'title limit')
         check(member.bug('update',{'id':id,'version':issue['version'],'labels':['a']*13})[0]==422,'labels limit')

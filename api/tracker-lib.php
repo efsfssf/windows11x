@@ -55,6 +55,14 @@ function bugFields(array $input,array $issue,array $db): array {
         $out['labels']=[];foreach($input['labels'] as $label)$out['labels'][]=memberText(['label'=>$label],'label',32);
         $out['labels']=array_values(array_unique($out['labels']));
     }
+    if(array_key_exists('artifactIds',$input)) {
+        $ids=$input['artifactIds'];
+        if(!is_array($ids)||!array_is_list($ids)||count($ids)>20)fail(422,'Можно прикрепить до 20 файлов');
+        require_once __DIR__.'/atlas.php';
+        $available=array_column(atlasData()['content']['artifacts']??[],'id');
+        foreach($ids as $id)if(!is_string($id)||(!in_array($id,$available,true)&&!in_array($id,$issue['artifactIds']??[],true)))fail(422,'Файл не найден в загруженных файлах проекта');
+        $out['artifactIds']=array_values(array_unique($ids));
+    }
     if(array_key_exists('assigneeId',$input)) {
         $id=$input['assigneeId'];if($id!==null&&!in_array($id,array_column(activeUsers(),'id'),true))fail(422,'Исполнитель недоступен');$out['assigneeId']=$id;
     }
@@ -77,6 +85,7 @@ function bugTouch(array &$issue,array $user,string $text):void {
 function bugExpectedVersion(array $issue,array $input):void {if(($input['version']??null)!==$issue['version'])fail(409,'Задача уже изменена. Обновите её перед сохранением. Ваш текст оставлен в форме.');}
 function bugCanRemove(array $issue,array $user):bool{return $user['role']==='owner'||$issue['reporterId']===$user['id'];}
 function bugVisible(array $issue):array {
+    $issue['artifactIds']=$issue['artifactIds']??[];
     $issue['comments']=array_values(array_filter($issue['comments'],fn($c)=>empty($c['deletedAt'])));
     $issue['attachments']=array_values(array_map(function($file){unset($file['blob']);return $file;},$issue['attachments']));return $issue;
 }
