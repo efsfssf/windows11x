@@ -25,10 +25,12 @@
   <script src="backups.js?v=8" defer></script>
   <link rel="stylesheet" href="tracker.css?v=2">
   <link rel="stylesheet" href="markdown.css?v=1">
+  <link rel="stylesheet" href="theme.css?v=1">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><path d="M8 8a4 4 0 0 1 8 0M6 9h12v6a6 6 0 0 1-12 0zM12 9v12M8 4 6 2m10 2 2-2M3 10h3m12 0h3M3 16h3m12 0h3M5 22l3-3m11 3-3-3"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
@@ -62,7 +64,7 @@
         <a href="#timeline" data-nav="timeline"><svg><use href="#i-clock"/></svg><span data-nav-label="timeline">Хронология</span></a>
         <a href="#library" data-nav="library"><svg><use href="#i-book"/></svg><span data-nav-label="library">Исследования</span></a>
         <a href="#files" data-nav="files"><svg><use href="#i-layers"/></svg><span data-nav-label="files">Файлы</span></a>
-        <a href="#bugs" data-nav="bugs" id="bugsNav" hidden><svg><use href="#i-list"/></svg><span>Баг-трекер</span></a>
+        <a href="#bugs" data-nav="bugs" id="bugsNav" hidden><svg><use href="#i-bug"/></svg><span>Баг-трекер</span></a>
         <a href="#glossary" data-nav="glossary"><svg><use href="#i-help"/></svg><span data-nav-label="glossary">Словарь</span></a>
       </nav>
       <div class="sidebar-bottom">
