@@ -47,6 +47,7 @@ vm.runInContext(fs.readFileSync(path.join(root, 'artifacts.js'), 'utf8'), sandbo
 vm.runInContext(fs.readFileSync(path.join(root, 'progress.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'dashboard.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'tracker.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'glossary.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'ai.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'backups.js'), 'utf8'), sandbox);
@@ -75,6 +76,8 @@ check(vm.runInContext('bugData===null&&bugIssue===null&&bugFiles.length===0',san
 check(vm.runInContext("descriptionMarkdown('## Heading\\n\\n**bold** and `code`\\n- [ ] pending\\n- [x] done').includes('md-check-item')&&descriptionMarkdown('**bold**').includes('<strong>bold</strong>')",sandbox),'Description Markdown/checklist missing');
 check(vm.runInContext("!descriptionMarkdown('[click](javascript:alert(1)) <script>bad</script> ![remote](https://example.com/img.png)').includes('href=\"javascript:')&&!descriptionMarkdown('<script>bad</script>').includes('<script>')&&!descriptionMarkdown('![remote](https://example.com/img.png)').includes('<img')",sandbox),'Description Markdown permits active HTML/remote images');
 check(vm.runInContext("markdownEditor('description','Description','<unsafe>').includes('&lt;unsafe&gt;')&&markdownEditor('description','Description','').includes('data-md-mode=\"preview\"')",sandbox),'Markdown editor escaping/preview missing');
+check(vm.runInContext("glossaryCategory(['State Separation',''])==='storage'&&glossaryCategory(['Secure Boot',''])==='security'&&glossaryMatches(['ApiSet','Определение'], 'определение','all','A')&&!glossaryMatches(['ApiSet','Определение'],'','all','B')",sandbox),'Dictionary taxonomy/search/alphabet filtering failed');
+check(vm.runInContext("renderGlossary().includes('data-glossary-topic')&&renderGlossary().includes('data-glossary-copy')&&renderGlossary().includes('data-glossary-research')",sandbox),'Dictionary navigation/actions missing');
 check(vm.runInContext("renderAppModel().includes('VAIL')&&directionRows().some(r=>r.gateId==='G8')",sandbox),'VAIL goal missing');
 check(vm.runInContext("GATES.find(g=>g.id==='G8').tasks.some(t=>t.id==='g7-win32')&&!GATES.find(g=>g.id==='G7').tasks.some(t=>t.id==='g7-win32')",sandbox),'Existing Win32 task duplicated or lost during move');
 const methodCopy=vm.runInContext("content.texts['dashboard.method']",sandbox);

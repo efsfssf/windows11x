@@ -26,6 +26,7 @@ jobs:
           node --check dashboard.js
           node --check progress.js
           node --check tracker.js
+          node --check glossary.js
           node --check app.js
           node --check editor.js
           node --check comments.js
