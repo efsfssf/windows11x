@@ -5,6 +5,7 @@ function siteSection(array $data,string $section): mixed {
     if($section==='contentSchema') return contentSchema();
     if($section==='dashboard') return $data['content']['overviewBlocks']['dashboard']??[];
     if($section==='progress') return $data['content']['overviewBlocks']['progress']??[];
+    if($section==='solutions') return $data['content']['solutions']??[];
     if($section==='artifacts') return artifactRows($data);
     if($section==='state') return $data['state'];
     if($section==='metadata') return ['snapshot'=>$data['content']['snapshot'],'artifactHash'=>$data['content']['artifactHash']];

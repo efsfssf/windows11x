@@ -49,6 +49,8 @@ def check_management(owner, viewer, token, private):
     check(not viewer.tool('get_backup', {'backupId': baseline_id})[0], 'Anonymous snapshot read')
     check(viewer.api('backup&id=' + baseline_id)[0] == 401, 'Anonymous browser backup download')
     check(owner.api('backup-info&id=' + baseline_id)[1]['research'] == 87, 'Owner preview contents')
+    from solution_checks import check_solutions
+    check_solutions(viewer, token, patch, raw_snapshot)
 
     c1 = write('add_comment', {'taskId': 'g2-dual', 'text': 'test one', **provenance})['commentId']
     c2 = write('add_comment', {'taskId': 'g2-dual', 'text': 'test two', **provenance})['commentId']

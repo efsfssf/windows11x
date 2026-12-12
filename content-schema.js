@@ -1,13 +1,14 @@
 /* Shared field limits for the editor, API and MCP. */
 window.WCOS_CONTENT_SCHEMA = {
-  "version": 1,
+  "version": 2,
   "units": "Unicode code points",
   "editableSections": [
     "texts",
     "overviewBlocks",
     "gates",
     "terms",
-    "architecture"
+    "architecture",
+    "solutions"
   ],
   "writeTool": "edit_site",
   "readTool": "get_site_section",
@@ -598,6 +599,57 @@ window.WCOS_CONTENT_SCHEMA = {
       "path": "/content/texts/progress.source",
       "maxChars": 40,
       "singleLine": true
+    },
+    {
+      "path": "/content/solutions",
+      "maxItems": 100
+    },
+    {
+      "path": "/content/solutions/*/title",
+      "maxChars": 160,
+      "singleLine": true
+    },
+    {
+      "path": "/content/solutions/*/environment",
+      "maxChars": 240,
+      "singleLine": true
+    },
+    {
+      "path": "/content/solutions/*/symptoms",
+      "maxChars": 2000
+    },
+    {
+      "path": "/content/solutions/*/solution",
+      "maxChars": 12000
+    },
+    {
+      "path": "/content/solutions/*/verification",
+      "maxChars": 3000
+    },
+    {
+      "path": "/content/solutions/*/limitations",
+      "maxChars": 3000
+    },
+    {
+      "path": "/content/solutions/*/date",
+      "maxChars": 10,
+      "singleLine": true
+    },
+    {
+      "path": "/content/solutions/*/commands",
+      "maxItems": 8
+    },
+    {
+      "path": "/content/solutions/*/commands/*/code",
+      "maxChars": 4000
+    },
+    {
+      "path": "/content/solutions/*/commands/*/note",
+      "maxChars": 1000
+    },
+    {
+      "path": "/content/solutions/*/sourceIds",
+      "maxItems": 12
     }
   ],
   "derivedFields": {

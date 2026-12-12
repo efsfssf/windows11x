@@ -1,5 +1,6 @@
 /* Initial public content. Server saves take precedence. */
 window.WCOS_DEFAULTS = {
+  "solutions": [],
   "snapshot": "27.11.2026",
   "artifactHash": "F176234866798F8A5BF6AA4810739877845C54394042F289C2A2CCF3F1ACD62F",
   "gates": [

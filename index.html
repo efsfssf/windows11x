@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="styles.css?v=12">
   <link rel="alternate" type="text/plain" href="ai-context.php" title="Актуальный контекст для ИИ">
   <script src="research-data.js?v=2" defer></script>
-  <script src="content-defaults.js?v=12" defer></script>
-  <script src="content-schema.js?v=12" defer></script>
+  <script src="content-defaults.js?v=13" defer></script>
+  <script src="content-schema.js?v=13" defer></script>
   <script src="ui-copy.js?v=12" defer></script>
-  <script src="editor.js?v=13" defer></script>
+  <script src="editor.js?v=14" defer></script>
   <script src="comments.js?v=4" defer></script>
   <script src="markdown.js?v=1" defer></script>
   <script src="artifacts.js?v=12" defer></script>
@@ -21,16 +21,18 @@
   <script src="dashboard.js?v=12" defer></script>
   <script src="tracker.js?v=3" defer></script>
   <script src="glossary.js?v=1" defer></script>
-  <script src="app.js?v=15" defer></script>
+  <script src="solutions.js?v=1" defer></script>
+  <script src="app.js?v=16" defer></script>
   <script src="ai.js?v=9" defer></script>
   <script src="backups.js?v=8" defer></script>
   <link rel="stylesheet" href="tracker.css?v=2">
   <link rel="stylesheet" href="markdown.css?v=1">
-  <link rel="stylesheet" href="theme.css?v=2">
+  <link rel="stylesheet" href="theme.css?v=3">
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14 5a6 6 0 0 0-7 7L3 16a3 3 0 0 0 5 5l4-4a6 6 0 0 0 7-7l-4 3-4-4 3-4Z"/></symbol>
     <symbol id="i-bug" viewBox="0 0 24 24"><path d="M8 8a4 4 0 0 1 8 0M6 9h12v6a6 6 0 0 1-12 0zM12 9v12M8 4 6 2m10 2 2-2M3 10h3m12 0h3M3 16h3m12 0h3M5 22l3-3m11 3-3-3"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6l1.4 1.4L7 4.8M3 12l1.4 1.4L7 10.8M3 18l1.4 1.4L7 16.8"/></symbol>
     <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
@@ -66,6 +68,7 @@
         <a href="#library" data-nav="library"><svg><use href="#i-book"/></svg><span data-nav-label="library">Исследования</span></a>
         <a href="#files" data-nav="files"><svg><use href="#i-layers"/></svg><span data-nav-label="files">Файлы</span></a>
         <a href="#bugs" data-nav="bugs" id="bugsNav" hidden><svg><use href="#i-bug"/></svg><span>Баг-трекер</span></a>
+        <a href="#solutions" data-nav="solutions"><svg><use href="#i-wrench"/></svg><span data-nav-label="solutions">Проблемы и решения</span></a>
         <a href="#glossary" data-nav="glossary"><svg><use href="#i-help"/></svg><span data-nav-label="glossary">Словарь</span></a>
       </nav>
       <div class="sidebar-bottom">
@@ -134,7 +137,7 @@
     <button class="overlay-shade" data-close-editor aria-label="Закрыть редактор"></button>
     <section class="editor-panel" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
       <header class="reader-header"><div><p class="eyebrow">УПРАВЛЕНИЕ СОДЕРЖИМЫМ</p><h2 id="editorTitle">Редактор сайта</h2></div><button class="icon-button" data-close-editor aria-label="Закрыть">×</button></header>
-      <div class="editor-toolbar"><select id="editorSection" aria-label="Раздел редактора"><option value="site">Оформление и навигация</option><option value="metadata">Дата и артефакт</option><option value="texts">Тексты страниц</option><option value="overviewBlocks">Карточки обзора</option><option value="myths">Частые неверные выводы</option><option value="gates">Этапы и задачи</option><option value="days">Хронология</option><option value="architecture">Архитектура</option><option value="terms">Словарь</option><option value="research">Исследования</option></select><select id="editorTextPage" aria-label="Страница текстов" hidden><option value="overview">Обзор</option><option value="dashboard">Главная и графики</option><option value="progress">Доказательства прогресса</option><option value="plan">План</option><option value="gate">Этапы</option><option value="taskrow">Строка задачи</option><option value="common">Дополнительные тексты</option><option value="architecture">Архитектура</option><option value="timeline">Хронология</option><option value="library">Исследования</option><option value="glossary">Словарь</option></select></div>
+      <div class="editor-toolbar"><select id="editorSection" aria-label="Раздел редактора"><option value="site">Оформление и навигация</option><option value="metadata">Дата и артефакт</option><option value="texts">Тексты страниц</option><option value="overviewBlocks">Карточки обзора</option><option value="myths">Частые неверные выводы</option><option value="gates">Этапы и задачи</option><option value="days">Хронология</option><option value="architecture">Архитектура</option><option value="terms">Словарь</option><option value="solutions">Проблемы и решения</option><option value="research">Исследования</option></select><select id="editorTextPage" aria-label="Страница текстов" hidden><option value="overview">Обзор</option><option value="dashboard">Главная и графики</option><option value="progress">Доказательства прогресса</option><option value="plan">План</option><option value="gate">Этапы</option><option value="taskrow">Строка задачи</option><option value="common">Дополнительные тексты</option><option value="architecture">Архитектура</option><option value="timeline">Хронология</option><option value="library">Исследования</option><option value="glossary">Словарь</option></select></div>
       <div id="editorResearchSource" class="research-source" hidden><label class="editor-field">Папка исследований на сервере<input id="editorResearchFolder" placeholder="library/ai" autocomplete="off" spellcheck="false"></label><small>«Загрузить с сервера» прочитает все .md, .markdown, .json, .csv, .txt, .ps1 и .py в этой папке и её подпапках. Папка определяется по пути выбранного исследования; её можно изменить. Новым файлам без даты в имени назначается дата изменения файла — проверьте её.</small><p id="editorResearchStatus" role="status"></p></div>
       <div id="editorFields" class="editor-fields"></div>
       <div class="editor-footer"><span>Изменения увидят все посетители.</span><button type="button" class="button button-light" data-download-backup>Скачать копию</button><button type="button" class="button button-light" data-reload-atlas>Загрузить с сервера</button><button type="button" class="button button-light" data-close-editor>Отмена</button><button type="button" class="button button-dark" id="editorSave">Сохранить на сервере</button></div>

@@ -33,7 +33,12 @@ for attempt in range(3):
         _, raw = fetch('/api/mcp.php', {'jsonrpc': '2.0', 'id': 1, 'method': 'initialize', 'params': {'protocolVersion': '2025-11-25', 'capabilities': {}, 'clientInfo': {'name': 'deployment-check', 'version': '1'}}})
         assert json.loads(raw)['result']['serverInfo']['name'] == 'windows11x-atlas'
         _, raw = fetch('/api/mcp.php', {'jsonrpc': '2.0', 'id': 2, 'method': 'tools/list'})
-        assert any(t['name'] == 'add_comment' for t in json.loads(raw)['result']['tools'])
+        tools = json.loads(raw)['result']['tools']
+        assert any(t['name'] == 'add_comment' for t in tools)
+        section_tool = next(t for t in tools if t['name'] == 'get_site_section')
+        assert 'solutions' in section_tool['inputSchema']['properties']['section']['enum']
+        _, raw = fetch('/api/mcp.php', {'jsonrpc': '2.0', 'id': 3, 'method': 'tools/call', 'params': {'name': 'get_site_section', 'arguments': {'section': 'solutions', 'limit': 100}}})
+        assert not json.loads(raw)['result'].get('isError')
         _, files_raw = fetch('/api/files.php?action=list')
         files = json.loads(files_raw)
         assert isinstance(files['files'], list) and files['storage']['fileLimitBytes'] == 104857600

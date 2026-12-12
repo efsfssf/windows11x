@@ -40,10 +40,12 @@ function validId(array $row, array &$ids, int $limit = 100): void {
 function validDate(string $date): bool { $d = DateTimeImmutable::createFromFormat('!Y-m-d', $date); return $d && $d->format('Y-m-d') === $date; }
 require_once __DIR__.'/artifact-storage.php';
 require_once __DIR__.'/content-schema.php';
+require_once __DIR__.'/solutions.php';
 function validatePayload(array $payload): void {
     validateContentLimits($payload);
     if (!isset($payload['content'], $payload['state']) || !is_array($payload['content']) || !is_array($payload['state'])) fail(422, 'Нужны содержимое и состояние плана');
     $c = $payload['content'];
+    validateSolutions($c);
     textField($c, 'snapshot', 80); textField($c, 'artifactHash', 200);
     if (!isset($c['site'], $c['texts'], $c['architecture']) || !is_array($c['site']) || !is_array($c['texts']) || !is_array($c['architecture'])) fail(422, 'Неверная структура сайта');
     foreach (['name','subtitle','latest','footer','footerNote','featuredResearchId'] as $key) textField($c['site'], $key, 2000);

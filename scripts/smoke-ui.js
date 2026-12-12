@@ -48,6 +48,7 @@ vm.runInContext(fs.readFileSync(path.join(root, 'progress.js'), 'utf8'), sandbox
 vm.runInContext(fs.readFileSync(path.join(root, 'dashboard.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'tracker.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'glossary.js'), 'utf8'), sandbox);
+vm.runInContext(fs.readFileSync(path.join(root, 'solutions.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'ai.js'), 'utf8'), sandbox);
 vm.runInContext(fs.readFileSync(path.join(root, 'backups.js'), 'utf8'), sandbox);
@@ -55,13 +56,22 @@ function check(ok, message) { if (!ok) throw new Error(message); }
 const views = {
   overview: 'Настоящая Core OS', plan: 'Большой маршрут проекта',
   separation: 'State Separation', architecture: 'Как устроена система', timeline: 'Хронология исследований',
-  library: 'Исследования по датам', glossary: 'Словарь проекта', files:'Файлы проекта', bugs:'Баг-трекер',
+  library: 'Исследования по датам', glossary: 'Словарь проекта', files:'Файлы проекта', bugs:'Баг-трекер', solutions:'Проблемы и решения',
 };
 for (const [route, text] of Object.entries(views)) {
   sandbox.location.hash = '#' + route;
   vm.runInContext('render()', sandbox);
   check(element('view').innerHTML.includes(text), route + ' did not render');
 }
+sandbox.solutionFixture={id:'driver-inf',title:'Драйвер <img src=x onerror=alert(1)>',category:'drivers',status:'workaround',environment:'NT26100 SS1',symptoms:'Code 28',solution:'**Добавить пакет** <script>alert(1)</script>',verification:'Проверить устройство',limitations:'Не подтверждено для всех пакетов',date:'2026-12-12',commands:[{shell:'cmd',code:'pnputil /add-driver "<package>.inf"',note:'Шаблон'}],sourceIds:[]};
+check(vm.runInContext("solutionMatches(solutionFixture,'pnputil','workaround','drivers')&&!solutionMatches(solutionFixture,'','confirmed','all')&&!solutionMatches(solutionFixture,'','all','network')",sandbox),'Solution command search/status/category filter');
+vm.runInContext('content.solutions=[solutionFixture];auth.editor=false',sandbox);
+const solutionHtml=vm.runInContext('renderSolutions()',sandbox);
+check(solutionHtml.includes('&lt;img')&&!solutionHtml.includes('<img')&&!solutionHtml.includes('<script>')&&solutionHtml.includes('&lt;package&gt;')&&solutionHtml.includes('data-solution-copy')&&!solutionHtml.includes('data-solution-edit'),'Solution escaping/copy/guest permissions');
+vm.runInContext('auth.editor=true',sandbox);
+check(vm.runInContext('renderSolutions()',sandbox).includes('data-solution-edit'),'Owner solution editing missing');
+check(vm.runInContext("newItem(['solutions']).status==='investigating'&&newItem(['solutions',0,'commands']).shell==='cmd'&&editorField('workaround',['solutions',0,'status'],'Статус').includes('value=\"workaround\" selected')",sandbox),'Solution editor record/command/status choices missing');
+vm.runInContext('content.solutions=[];auth.editor=false',sandbox);
 check(vm.runInContext('renderBugs().includes("Задачи, обсуждения и снимки экрана доступны после входа")',sandbox),'Guest tracker not locked');
 vm.runInContext("auth={authenticated:true,editor:false,user:{id:'qa-member',displayName:'QA'}};updateChrome()",sandbox);
 check(!element('bugsNav').hidden&&element('editButton').hidden&&element('aiButton').hidden,'Member chrome exposed owner tools');
@@ -267,5 +277,5 @@ Promise.all([sandbox.exportedBlob.text(), vm.runInContext('copyForAI()', sandbox
   vm.runInContext("RESEARCH=[{id:'first',date:'2026-11-18'},{id:'second',date:'2026-11-18'}]",sandbox);
   check(vm.runInContext("sortedResearch(RESEARCH).map(r=>r.id).join(',')",sandbox)==='second,first','Legacy entries lost insertion order fallback');
   vm.runInContext("TERMS=[];ARCH.nt=[];DAYS=[];GATES=[];RESEARCH=[];renderProjectDashboard();renderRadarChart();renderActivityChart();renderDirectionCards();renderArchitecture();renderTimeline();renderGlossary();renderPlan();renderLibrary();",sandbox);
-  console.log('PASS: 9 views, private tracker roles/escaping/filters/logout, readiness/donut/radar/daily activity/all directions, live task chart and evidence map, download priority, artifact filters/task links/safe downloads, 86 sources (28 AI archive), reader, safe Markdown, plan toggle, export/import and AI summary');
+  console.log('PASS: 10 views and editable solution handbook, private tracker roles/escaping/filters/logout, readiness/donut/radar/daily activity/all directions, live task chart and evidence map, download priority, artifact filters/task links/safe downloads, 86 sources (28 AI archive), reader, safe Markdown, plan toggle, export/import and AI summary');
 }).catch(error => {console.error(error); process.exitCode = 1;});
